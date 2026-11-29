@@ -3,12 +3,14 @@
 use std::path::Path;
 
 use crate::{
-    acquire, garden,
+    acquire,
+    conf::Config,
+    garden,
     garden::reconcile::{self, Change},
     output, resolver,
 };
 
-pub fn acquire(packages: Vec<String>) {
+pub fn acquire(packages: Vec<String>, config: &Config) {
     output::begin("Resolving dependencies");
 
     let result = resolver::resolve(&packages, Path::new("recipe"));
@@ -26,7 +28,7 @@ pub fn acquire(packages: Vec<String>) {
     output::info(&format!("Installation order: {}", order.join(", ")));
 
     for package in order {
-        if let Err(err) = acquire::acquire_package(&package) {
+        if let Err(err) = acquire::acquire_package(&package, config) {
             output::error(&format!("Failed to acquire {package}: {err}"));
             return;
         }

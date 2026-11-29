@@ -8,3 +8,5 @@
 /test-files/
 /test.tar
 /test.tar.*
+/test-root/
+/test-cache/

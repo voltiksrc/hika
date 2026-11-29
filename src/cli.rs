@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-use crate::{commands, output};
+use crate::{commands, conf, output};
 use clap::{CommandFactory, Parser, Subcommand, builder::styling::Style};
+use std::path::Path;
 
 /* Nine bytes, you gotta figure it out */
 const MAGIC: [u8; 9] = [0x30, 0x78, 0x52, 0x30, 0x54, 0x54, 0x31, 0x4E, 0x47];
@@ -63,8 +64,16 @@ pub fn run() {
 
     let cli = Cli::parse_from(args);
 
+    let config = match conf::load(Path::new(conf::CONF_FILE)) {
+        Ok(config) => config,
+        Err(err) => {
+            output::error(&format!("Failed to load configuration: {err}"));
+            std::process::exit(1);
+        }
+    };
+
     match cli.command {
-        Commands::Acquire { packages } => commands::acquire(packages),
+        Commands::Acquire { packages } => commands::acquire(packages, &config),
         Commands::Reacquire { packages } => commands::reacquire(packages),
         Commands::Transcend => commands::transcend(),
         Commands::Reconcile => commands::reconcile(),
