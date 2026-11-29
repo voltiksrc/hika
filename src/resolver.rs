@@ -29,7 +29,7 @@ fn dfs(
 
     let recipe_path = paths::recipe(recipe_dir, node)?;
     let package = recipe::load_recipe(&recipe_path)
-        .map_err(|err| format!("Failed to load recipe for 'node': {err}"))?;
+        .map_err(|err| format!("Failed to load recipe for '{node}': {err}"))?;
 
     let deps = package.runtime_deps;
 

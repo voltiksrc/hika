@@ -53,4 +53,5 @@ fn acquire_missing_recipe_reports_error() {
     );
 
     assert!(text.contains("Failed to resolve dependencies"));
+    assert!(text.contains("Failed to load recipe for 'missing'"));
 }
