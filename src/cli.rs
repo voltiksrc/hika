@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-use crate::commands;
+use crate::{commands, output};
 use clap::{CommandFactory, Parser, Subcommand, builder::styling::Style};
 
 /* Nine bytes, you gotta figure it out */
@@ -52,7 +52,7 @@ pub fn run() {
         && matches!(args.get(1).map(String::as_str), Some("-V" | "--version"))
         && check_origin()
     {
-        print_chronicle();
+        output::chronicle();
         return;
     }
 
@@ -113,22 +113,4 @@ fn print_help() {
 
 fn check_origin() -> bool {
     std::env::var("HIKA_ORIGIN").is_ok_and(|value| value.as_bytes() == MAGIC)
-}
-
-fn print_chronicle() {
-    println!("Nothing ever lasts forever.");
-    println!("Even software rots at some point.");
-    println!();
-    println!("HIKA - DEVELOPMENT CHRONICLE");
-    println!();
-    println!("  Origin");
-    println!("    Author          voltiksrc");
-    println!("    Language        Rust");
-    println!("    Distribution    subjectX");
-    println!("    First artifact  filesystem-1.0.0");
-    println!();
-    println!("  Contributors");
-    println!("    voltiksrc       Founder & maintainer");
-    println!();
-    println!("Even from nothing, a system still emerged");
 }

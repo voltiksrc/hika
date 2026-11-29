@@ -2,6 +2,8 @@
 
 use std::io::{self, Write};
 
+const REMNANTS: &str = include_str!("../assets/remnants.dat");
+
 // TMP progress bar
 pub fn progress(percent: usize) {
     let width = 20;
@@ -45,4 +47,19 @@ pub fn end(success: bool) {
     } else {
         println!(" \x1b[31m[ !! ]\x1b[0m");
     }
+}
+
+fn rot13(input: &str) -> String {
+    input
+        .chars()
+        .map(|c| match c {
+            'a'..='z' => ((c as u8 - b'a' + 13) % 26 + b'a') as char,
+            'A'..='Z' => ((c as u8 - b'A' + 13) % 26 + b'A') as char,
+            _ => c,
+        })
+        .collect()
+}
+
+pub(crate) fn chronicle() {
+    print!("{}", rot13(REMNANTS));
 }
