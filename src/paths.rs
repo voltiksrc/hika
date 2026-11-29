@@ -3,20 +3,24 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub fn cache() -> PathBuf {
-    PathBuf::from("cache")
-}
+use crate::conf::Config;
 
-pub fn downloads() -> PathBuf {
-    cache().join("downloads")
-}
+impl Config {
+    pub fn downloads(&self) -> PathBuf {
+        self.cache_dir.join("downloads")
+    }
 
-pub fn staging() -> PathBuf {
-    cache().join("staging")
-}
+    pub fn staging(&self) -> PathBuf {
+        self.cache_dir.join("staging")
+    }
 
-pub fn root() -> PathBuf {
-    PathBuf::from("root")
+    pub fn root(&self) -> &Path {
+        &self.root_dir
+    }
+
+    pub fn cache(&self) -> &Path {
+        &self.cache_dir
+    }
 }
 
 pub fn recipe(recipe_dir: &Path, package: &str) -> Result<PathBuf, Box<dyn Error>> {
