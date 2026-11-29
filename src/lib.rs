@@ -8,6 +8,7 @@ pub mod downloader;
 pub mod garden;
 pub mod merge;
 pub mod recipe;
+pub mod resolver;
 
 mod cli;
 mod commands;

@@ -32,7 +32,11 @@ fn valid_recipe() {
 fn optional_dependencies() {
     let dir = tempdir().unwrap();
     let path = dir.path().join("package.lua");
-    fs::write(&path, RECIPE.replace("runtime_deps = { \"glibc\", \"example\" },", "")).unwrap();
+    fs::write(
+        &path,
+        RECIPE.replace("runtime_deps = { \"glibc\", \"example\" },", ""),
+    )
+    .unwrap();
     assert!(load_recipe(&path).unwrap().runtime_deps.is_empty());
 }
 

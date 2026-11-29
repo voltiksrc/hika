@@ -15,10 +15,6 @@ pub fn progress(percent: usize) {
     io::stdout().flush().unwrap();
 }
 
-fn print_option(command: &str, description: &str) {
-    println!("  {:<24} {}", command, description);
-}
-
 // Output messages for normal, warnings, errors, and success.
 pub fn info(message: &str) {
     println!("\x1b[34m[HIKA]:\x1b[0m {message}");

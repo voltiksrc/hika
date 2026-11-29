@@ -95,9 +95,6 @@ fn print_help() {
     println!();
 
     println!("{underline}Options:{underline:#}");
-    println!("  {bold}{:<16}{bold:#} {}", "-h, --help", "Print help");
-    println!(
-        "  {bold}{:<16}{bold:#} {}",
-        "-V, --version", "Print version"
-    );
+    println!("  {bold}{:<16}{bold:#} Print help", "-h, --help");
+    println!("  {bold}{:<16}{bold:#} Print version", "-V, --version");
 }

@@ -16,7 +16,9 @@ fn missing_destination() {
 fn shared_directory() {
     let stage = tempdir().unwrap();
     let root = tempdir().unwrap();
-    for dir in [&stage, &root] { fs::create_dir(dir.path().join("usr")).unwrap(); }
+    for dir in [&stage, &root] {
+        fs::create_dir(dir.path().join("usr")).unwrap();
+    }
     check_conflicts(stage.path(), root.path()).unwrap();
 }
 

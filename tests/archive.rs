@@ -10,7 +10,9 @@ fn tar_bytes() -> Vec<u8> {
     header.set_size(5);
     header.set_mode(0o644);
     header.set_cksum();
-    builder.append_data(&mut header, "usr/share/hello", &b"hello"[..]).unwrap();
+    builder
+        .append_data(&mut header, "usr/share/hello", &b"hello"[..])
+        .unwrap();
     builder.into_inner().unwrap()
 }
 
@@ -24,7 +26,9 @@ fn check(bytes: &[u8]) {
 }
 
 #[test]
-fn tar() { check(&tar_bytes()); }
+fn tar() {
+    check(&tar_bytes());
+}
 
 #[test]
 fn gzip() {
@@ -48,7 +52,9 @@ fn xz() {
 }
 
 #[test]
-fn zstd() { check(&zstd::stream::encode_all(&tar_bytes()[..], 1).unwrap()); }
+fn zstd() {
+    check(&zstd::stream::encode_all(&tar_bytes()[..], 1).unwrap());
+}
 
 #[test]
 fn deb() {

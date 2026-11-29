@@ -21,7 +21,10 @@ fn empty_file() {
     let dir = tempdir().unwrap();
     let path = dir.path().join("file");
     fs::write(&path, b"").unwrap();
-    assert_eq!(calculate_sha256(&path).unwrap(), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    assert_eq!(
+        calculate_sha256(&path).unwrap(),
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
 }
 
 #[test]

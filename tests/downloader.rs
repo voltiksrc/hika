@@ -5,7 +5,10 @@ use std::fs;
 use tempfile::tempdir;
 
 fn artifact(urls: Vec<String>) -> Artifact {
-    Artifact { urls, sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into() }
+    Artifact {
+        urls,
+        sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into(),
+    }
 }
 
 #[test]
@@ -40,7 +43,15 @@ fn existing_temp_preserved() {
 fn invalid_mirrors_reported_without_network() {
     let dir = tempdir().unwrap();
     let path = dir.path().join("archive");
-    let err = download(&artifact(vec!["not a url".into(), "http://example.invalid/archive".into()]), &path).unwrap_err().to_string();
+    let err = download(
+        &artifact(vec![
+            "not a url".into(),
+            "http://example.invalid/archive".into(),
+        ]),
+        &path,
+    )
+    .unwrap_err()
+    .to_string();
     assert!(err.contains("Invalid URL"));
     assert!(err.contains("Only HTTPS"));
     assert!(!path.exists());
