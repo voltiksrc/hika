@@ -3,6 +3,7 @@
 pub mod acquire;
 pub mod archive;
 pub mod checksum;
+pub mod conf;
 pub mod conflict;
 pub mod downloader;
 pub mod garden;
