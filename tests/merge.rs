@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use hika::merge::merge;
-use std::{fs, os::unix::fs::{symlink, PermissionsExt}, path::PathBuf};
+use std::{
+    fs,
+    os::unix::fs::{MetadataExt, PermissionsExt, symlink},
+    path::PathBuf,
+};
 use tempfile::tempdir;
 
 #[test]
@@ -12,7 +16,10 @@ fn nested_files_and_manifest() {
     fs::create_dir(root.path().join("usr")).unwrap();
     fs::write(stage.path().join("usr/bin/hello"), b"hello").unwrap();
     let record = merge(stage.path(), root.path()).unwrap();
-    assert_eq!(fs::read(root.path().join("usr/bin/hello")).unwrap(), b"hello");
+    assert_eq!(
+        fs::read(root.path().join("usr/bin/hello")).unwrap(),
+        b"hello"
+    );
     assert_eq!(record.files, vec![PathBuf::from("usr/bin/hello")]);
     assert_eq!(record.directories, vec![PathBuf::from("usr/bin")]);
 }
@@ -25,7 +32,14 @@ fn permissions() {
     fs::write(&source, b"hello").unwrap();
     fs::set_permissions(&source, fs::Permissions::from_mode(0o6755)).unwrap();
     merge(stage.path(), root.path()).unwrap();
-    assert_eq!(fs::metadata(root.path().join("hello")).unwrap().permissions().mode() & 0o7777, 0o755);
+    assert_eq!(
+        fs::metadata(root.path().join("hello"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o7777,
+        0o755
+    );
 }
 
 #[test]
@@ -45,7 +59,10 @@ fn relative_symlink() {
     fs::create_dir_all(stage.path().join("usr/bin")).unwrap();
     symlink("../lib/hello", stage.path().join("usr/bin/link")).unwrap();
     let record = merge(stage.path(), root.path()).unwrap();
-    assert_eq!(fs::read_link(root.path().join("usr/bin/link")).unwrap(), PathBuf::from("../lib/hello"));
+    assert_eq!(
+        fs::read_link(root.path().join("usr/bin/link")).unwrap(),
+        PathBuf::from("../lib/hello")
+    );
     assert_eq!(record.files, vec![PathBuf::from("usr/bin/link")]);
 }
 
@@ -69,7 +86,10 @@ fn escaping_symlink_rolls_back_directories() {
     assert!(merge(stage.path(), root.path()).is_err());
     assert!(root.path().join("usr").is_dir());
     assert!(!root.path().join("usr/bin").exists());
-    assert_eq!(fs::read_to_string(root.path().join("keep")).unwrap(), "keep");
+    assert_eq!(
+        fs::read_to_string(root.path().join("keep")).unwrap(),
+        "keep"
+    );
 }
 
 #[test]
@@ -82,4 +102,33 @@ fn destination_directory_symlink_rejected() {
     symlink(outside.path(), root.path().join("usr")).unwrap();
     assert!(merge(stage.path(), root.path()).is_err());
     assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn hardlink_inode_comparison() {
+    let stage = tempdir().unwrap();
+    let root = tempdir().unwrap();
+
+    let source = stage.path().join("hello");
+    let link = stage.path().join("hello2");
+
+    fs::write(&source, b"hello").unwrap();
+    fs::hard_link(&source, &link).unwrap();
+
+    let record = merge(stage.path(), root.path()).unwrap();
+
+    let first = fs::metadata(root.path().join("hello")).unwrap();
+    let second = fs::metadata(root.path().join("hello2")).unwrap();
+
+    // Both installed files should share the same inode
+    assert_eq!(first.ino(), second.ino());
+    assert_eq!(first.dev(), second.dev());
+
+    // Both entries should reference the same inode
+    assert_eq!(first.nlink(), 2);
+
+    // Both paths should be recorded in the manifest
+    assert_eq!(record.files.len(), 2);
+    assert!(record.files.contains(&PathBuf::from("hello")));
+    assert!(record.files.contains(&PathBuf::from("hello2")));
 }

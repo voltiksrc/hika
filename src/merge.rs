@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use std::{
+    collections::HashMap,
     error::Error,
     fs, io,
-    os::unix::fs::PermissionsExt,
+    os::unix::fs::{MetadataExt, PermissionsExt},
     path::{Component, Path, PathBuf},
 };
+
+type HardLinks = HashMap<(u64, u64), PathBuf>;
 
 #[derive(Debug, Default)]
 pub struct Merge {
@@ -33,12 +36,13 @@ fn rollback(root: &Path, deployment: &Merge) -> Result<(), Box<dyn Error>> {
 
 pub fn merge(staging: &Path, root: &Path) -> Result<Merge, Box<dyn Error>> {
     let mut deployment = Merge::default();
+    let mut hardlinks = HardLinks::new();
 
     // merge_entries takes 4 parameters, the first staging parameter is the original staging
     // directory which never changes. The second staging parameter is the directory we're currently traversing.
     // The third parameter is of course, the root of the filesystem which is our installation destination.
     // The 4th parameter is the recorded files and directories shared across recursive calls which we will use for rollbacks.
-    match merge_entries(staging, staging, root, &mut deployment) {
+    match merge_entries(staging, staging, root, &mut deployment, &mut hardlinks) {
         Ok(()) => Ok(deployment),
 
         Err(err) => {
@@ -59,6 +63,7 @@ fn merge_entries(
     current: &Path,
     root: &Path,
     deployment: &mut Merge,
+    hardlinks: &mut HardLinks,
 ) -> Result<(), Box<dyn Error>> {
     for entry in fs::read_dir(current)? {
         let entry = entry?;
@@ -70,9 +75,29 @@ fn merge_entries(
 
         if metadata.is_dir() {
             create_directory(&destination, relative, deployment)?;
-            merge_entries(staging, &source, root, deployment)?;
+            merge_entries(staging, &source, root, deployment, hardlinks)?;
         } else if metadata.is_file() {
-            copy_regular_file(&source, &destination, deployment, relative)?;
+            // Create an identifier for the files inode on the filesystem, so hika can recognize
+            // hardlinked files it already copied
+            let key = (metadata.dev(), metadata.ino());
+
+            // Check the number of hardlinks so we can copy them as seperate files
+            if metadata.nlink() > 1 {
+                // Check if the key is already in the hashmap
+                if let Some(existing) = hardlinks.get(&key) {
+                    fs::hard_link(existing, &destination)?;
+
+                    // Record the newly created hardlink
+                    deployment.files.push(relative.to_path_buf());
+                } else {
+                    copy_regular_file(&source, &destination, deployment, relative)?;
+
+                    // Remember the first installed path for this inode
+                    hardlinks.insert(key, destination);
+                }
+            } else {
+                copy_regular_file(&source, &destination, deployment, relative)?;
+            }
         } else if metadata.is_symlink() {
             copy_symlink(&source, &destination, relative, deployment)?;
         } else {
