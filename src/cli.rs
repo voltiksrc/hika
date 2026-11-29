@@ -3,6 +3,9 @@
 use crate::commands;
 use clap::{CommandFactory, Parser, Subcommand, builder::styling::Style};
 
+/* Nine bytes, you gotta figure it out */
+const MAGIC: [u8; 9] = [0x30, 0x78, 0x52, 0x30, 0x54, 0x54, 0x31, 0x4E, 0x47];
+
 #[derive(Parser)]
 #[command(name = "hika", version, disable_help_subcommand = true)]
 pub struct Cli {
@@ -45,6 +48,14 @@ pub fn preprocess_args() -> Vec<String> {
 pub fn run() {
     let args = preprocess_args();
 
+    if args.len() == 2
+        && matches!(args.get(1).map(String::as_str), Some("-V" | "--version"))
+        && check_origin()
+    {
+        print_chronicle();
+        return;
+    }
+
     if args.len() == 1 || matches!(args.get(1).map(String::as_str), Some("--help" | "-h")) {
         print_help();
         return;
@@ -66,6 +77,7 @@ fn print_help() {
     let bold = Style::new().bold();
     let underline = Style::new().underline();
 
+    // Sometimes a version tells more than a number
     println!("{bold}hika {}{bold:#}", env!("CARGO_PKG_VERSION"));
     println!();
 
@@ -97,4 +109,26 @@ fn print_help() {
     println!("{underline}Options:{underline:#}");
     println!("  {bold}{:<16}{bold:#} Print help", "-h, --help");
     println!("  {bold}{:<16}{bold:#} Print version", "-V, --version");
+}
+
+fn check_origin() -> bool {
+    std::env::var("HIKA_ORIGIN").is_ok_and(|value| value.as_bytes() == MAGIC)
+}
+
+fn print_chronicle() {
+    println!("Nothing ever lasts forever.");
+    println!("Even software rots at some point.");
+    println!();
+    println!("HIKA - DEVELOPMENT CHRONICLE");
+    println!();
+    println!("  Origin");
+    println!("    Author          voltiksrc");
+    println!("    Language        Rust");
+    println!("    Distribution    subjectX");
+    println!("    First artifact  filesystem-1.0.0");
+    println!();
+    println!("  Contributors");
+    println!("    voltiksrc       Founder & maintainer");
+    println!();
+    println!("Even from nothing, a system still emerged");
 }

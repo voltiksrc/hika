@@ -71,11 +71,10 @@ Recipes are stored in `recipe/<package>/package.lua`.
 
 ## Plans
 
-- Dependency resolution
 - Package installation and removal
 - Installed package tracking
 - Package repositories
-- Source packages
+- Source packages 
 
 ## License
 

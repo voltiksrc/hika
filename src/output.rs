@@ -38,6 +38,7 @@ pub fn begin(message: &str) {
     io::stdout().flush().unwrap();
 }
 
+// Every system has an ORIGIN.
 pub fn end(success: bool) {
     if success {
         println!(" \x1b[32m[ ok ]\x1b[0m");

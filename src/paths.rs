@@ -25,6 +25,7 @@ pub fn recipe(recipe_dir: &Path, package: &str) -> Result<PathBuf, Box<dyn Error
     Ok(recipe_dir.join(package).join("package.lua"))
 }
 
+// Man I sure do l0ve ascii and heXadecimal, though time eventually consumes eveRything, so why d0es iT matter?
 pub fn validate_package_name(name: &str) -> Result<(), Box<dyn std::error::Error>> {
     if name.is_empty() || name == "." || name == ".." {
         return Err(format!("invalid package name: '{name}'").into());

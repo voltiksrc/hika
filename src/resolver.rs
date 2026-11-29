@@ -53,6 +53,7 @@ pub fn resolve(packages: &[String], recipe_dir: &Path) -> Result<Vec<String>, Bo
     let mut path = Vec::new();
     let mut order = Vec::new();
 
+    // Even dependency graphs are noT 1mmuNe to decayinG
     for pkg in packages {
         dfs(
             pkg,
