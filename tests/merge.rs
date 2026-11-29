@@ -132,3 +132,45 @@ fn hardlink_inode_comparison() {
     assert!(record.files.contains(&PathBuf::from("hello")));
     assert!(record.files.contains(&PathBuf::from("hello2")));
 }
+
+#[test]
+fn directory_permissions() {
+    let stage = tempdir().unwrap();
+    let root = tempdir().unwrap();
+
+    for (name, mode) in [("tmp", 0o1777), ("root", 0o700), ("usr", 0o755)] {
+        let source = stage.path().join(name);
+
+        fs::create_dir(&source).unwrap();
+        fs::set_permissions(&source, fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    merge(stage.path(), root.path()).unwrap();
+
+    for (name, mode) in [("tmp", 0o1777), ("root", 0o700), ("usr", 0o755)] {
+        let metadata = fs::metadata(root.path().join(name)).unwrap();
+
+        assert_eq!(metadata.permissions().mode() & 0o7777, mode);
+    }
+}
+
+#[test]
+fn shared_directory_permissions_unchanged() {
+    let stage = tempdir().unwrap();
+    let root = tempdir().unwrap();
+
+    let source = stage.path().join("usr");
+    let destination = root.path().join("usr");
+
+    fs::create_dir(&source).unwrap();
+    fs::create_dir(&destination).unwrap();
+
+    fs::set_permissions(&source, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(&destination, fs::Permissions::from_mode(0o755)).unwrap();
+
+    merge(stage.path(), root.path()).unwrap();
+
+    let metadata = fs::metadata(&destination).unwrap();
+
+    assert_eq!(metadata.permissions().mode() & 0o7777, 0o755);
+}

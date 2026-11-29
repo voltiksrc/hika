@@ -38,10 +38,11 @@ pub fn merge(staging: &Path, root: &Path) -> Result<Merge, Box<dyn Error>> {
     let mut deployment = Merge::default();
     let mut hardlinks = HardLinks::new();
 
-    // merge_entries takes 4 parameters, the first staging parameter is the original staging
-    // directory which never changes. The second staging parameter is the directory we're currently traversing.
+    // merge_entries takes 5 parameters, the first staging parameter is the original staging directory which never changes.
+    // The second staging parameter is the directory we're currently traversing.
     // The third parameter is of course, the root of the filesystem which is our installation destination.
     // The 4th parameter is the recorded files and directories shared across recursive calls which we will use for rollbacks.
+    // The 5th parameter is hardlinks which we use for hardlink preservation on the targeted system.
     match merge_entries(staging, staging, root, &mut deployment, &mut hardlinks) {
         Ok(()) => Ok(deployment),
 
@@ -74,14 +75,21 @@ fn merge_entries(
         let metadata = fs::symlink_metadata(&source)?;
 
         if metadata.is_dir() {
-            create_directory(&destination, relative, deployment)?;
+            let created = create_directory(&destination, relative, deployment)?;
             merge_entries(staging, &source, root, deployment, hardlinks)?;
+
+            // Preserve permissions only for newly created directories
+            if created {
+                let mode = metadata.permissions().mode() & 0o1777;
+
+                fs::set_permissions(&destination, fs::Permissions::from_mode(mode))?;
+            }
         } else if metadata.is_file() {
             // Create an identifier for the files inode on the filesystem, so hika can recognize
             // hardlinked files it already copied
             let key = (metadata.dev(), metadata.ino());
 
-            // Check the number of hardlinks so we can copy them as seperate files
+            // Preserve files that share the same inode
             if metadata.nlink() > 1 {
                 // Check if the key is already in the hashmap
                 if let Some(existing) = hardlinks.get(&key) {
@@ -195,10 +203,12 @@ fn create_directory(
     destination: &Path,
     relative: &Path,
     deployment: &mut Merge,
-) -> Result<(), Box<dyn Error>> {
+) -> Result<bool, Box<dyn Error>> {
     match fs::create_dir(destination) {
         Ok(()) => {
             deployment.directories.push(relative.to_path_buf());
+
+            Ok(true)
         }
 
         Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
@@ -208,10 +218,10 @@ fn create_directory(
             if !metadata.is_dir() {
                 return Err(format!("directory conflict: {}", destination.display()).into());
             }
+
+            Ok(false)
         }
 
         Err(err) => return Err(err.into()),
     }
-
-    Ok(())
 }

@@ -10,6 +10,9 @@ use zstd::stream::read::Decoder;
 fn unpack<R: Read>(reader: R, destination: &Path) -> Result<(), Box<dyn Error>> {
     let mut archive = Archive::new(reader);
 
+    // Preserve extended permission bits during staging
+    archive.set_preserve_permissions(true);
+
     fs::create_dir_all(destination)?;
     archive.unpack(destination)?;
 
