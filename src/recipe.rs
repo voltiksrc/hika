@@ -53,7 +53,7 @@ pub fn load_recipe(path: &Path) -> Result<Package, Box<dyn Error>> {
             artifacts.push(Artifact { urls, sha256 });
         }
 
-        // Eventually pass this into my DFS resolver (when I make one)
+        // Pass this into my DFS resolver (basic implementation for now)
         let runtime_deps = match table.get::<Table>("runtime_deps") {
             Ok(deps_table) => {
                 let mut deps = Vec::new();

@@ -8,8 +8,10 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+// Maps (device, inode) pairs to their first installed path
 type HardLinks = HashMap<(u64, u64), PathBuf>;
 
+/// Records files and directories created during deployment.
 #[derive(Debug, Default)]
 pub struct Merge {
     pub files: Vec<PathBuf>,
@@ -17,32 +19,41 @@ pub struct Merge {
 }
 
 fn rollback(root: &Path, deployment: &Merge) -> Result<(), Box<dyn Error>> {
+    let mut errors = Vec::new();
+
     // Remove installed files first
     for relative in deployment.files.iter().rev() {
         let destination = root.join(relative);
 
-        fs::remove_file(destination)?;
+        if let Err(err) = fs::remove_file(&destination) {
+            errors.push(format!("{}: {err}", destination.display()));
+        }
     }
 
     // Remove newly created directories from deepest to shallowest
     for relative in deployment.directories.iter().rev() {
         let destination = root.join(relative);
 
-        fs::remove_dir(destination)?;
+        if let Err(err) = fs::remove_dir(&destination) {
+            errors.push(format!("{}: {err}", destination.display()));
+        }
     }
 
-    Ok(())
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("\n  ").into())
+    }
 }
 
+/// Deploys staged files into the root directory without
+/// overwriting existing entries.
+///
+/// Attempts to roll back newly created entries on failure.
 pub fn merge(staging: &Path, root: &Path) -> Result<Merge, Box<dyn Error>> {
     let mut deployment = Merge::default();
     let mut hardlinks = HardLinks::new();
 
-    // merge_entries takes 5 parameters, the first staging parameter is the original staging directory which never changes.
-    // The second staging parameter is the directory we're currently traversing.
-    // The third parameter is of course, the root of the filesystem which is our installation destination.
-    // The 4th parameter is the recorded files and directories shared across recursive calls which we will use for rollbacks.
-    // The 5th parameter is hardlinks which we use for hardlink preservation on the targeted system.
     match merge_entries(staging, staging, root, &mut deployment, &mut hardlinks) {
         Ok(()) => Ok(deployment),
 
@@ -59,6 +70,8 @@ pub fn merge(staging: &Path, root: &Path) -> Result<Merge, Box<dyn Error>> {
     }
 }
 
+/// Recursively installs entries while keeping paths relative to
+/// the original staging directory.
 fn merge_entries(
     staging: &Path,
     current: &Path,
@@ -80,27 +93,23 @@ fn merge_entries(
 
             // Preserve permissions only for newly created directories
             if created {
+                // Preserve rwx permissions and the sticky bit, but strip setuid/setgid.
                 let mode = metadata.permissions().mode() & 0o1777;
 
                 fs::set_permissions(&destination, fs::Permissions::from_mode(mode))?;
             }
         } else if metadata.is_file() {
-            // Create an identifier for the files inode on the filesystem, so hika can recognize
-            // hardlinked files it already copied
+            // Copy the first occurrence of an inode and hardlink subsequent ones.
             let key = (metadata.dev(), metadata.ino());
 
-            // Preserve files that share the same inode
             if metadata.nlink() > 1 {
-                // Check if the key is already in the hashmap
                 if let Some(existing) = hardlinks.get(&key) {
                     fs::hard_link(existing, &destination)?;
 
-                    // Record the newly created hardlink
                     deployment.files.push(relative.to_path_buf());
                 } else {
                     copy_regular_file(&source, &destination, deployment, relative)?;
 
-                    // Remember the first installed path for this inode
                     hardlinks.insert(key, destination);
                 }
             } else {
@@ -171,11 +180,12 @@ fn copy_regular_file(
         .create_new(true) // hika should not overwrite an existing file
         .open(destination)?;
 
+    // Track the file before copying so partial writes can be rolled back.
     deployment.files.push(relative.to_path_buf());
 
     io::copy(&mut input, &mut output)?;
 
-    // Retain executable permissions otherwise binaries could be unusable
+    // Preserve rwx permissions without granting setuid or setgid privileges.
     let perms = metadata.permissions().mode() & 0o777;
     output.set_permissions(fs::Permissions::from_mode(perms))?;
 

@@ -21,15 +21,13 @@ fn fetch(client: &reqwest::blocking::Client, url: &str, temp: &Path) -> Result<(
         .create_new(true)
         .open(temp)?;
 
-    // Stream the response directly to disk instead of storing the entire
-    // archive in memory, which could be expensive for large packages.
+    // Stream archives to disk to keep memory usage bounded.
     if let Err(err) = io::copy(&mut response, &mut file) {
         drop(file);
         let _ = fs::remove_file(temp);
         return Err(err.into());
     }
 
-    // Flush file contents and metadata to disk before verification.
     if let Err(err) = file.sync_all() {
         drop(file);
         let _ = fs::remove_file(temp);
@@ -76,6 +74,7 @@ pub fn download_from_url(
     Ok(())
 }
 
+/// Reuses a verified cached archive or attempts each configured mirror.
 pub fn download(artifact: &Artifact, destination: &Path) -> Result<(), Box<dyn Error>> {
     let temp = destination.with_added_extension("tmp");
 
