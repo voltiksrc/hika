@@ -5,6 +5,7 @@ pub mod archive;
 pub mod checksum;
 pub mod conf;
 pub mod conflict;
+pub mod database;
 pub mod downloader;
 pub mod garden;
 pub mod merge;

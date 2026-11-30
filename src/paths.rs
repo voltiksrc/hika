@@ -21,6 +21,10 @@ impl Config {
     pub fn cache(&self) -> &Path {
         &self.cache_dir
     }
+
+    pub fn database(&self) -> PathBuf {
+        self.root_dir.join("var/lib/hika/installed.db")
+    }
 }
 
 pub fn recipe(recipe_dir: &Path, package: &str) -> Result<PathBuf, Box<dyn Error>> {
