@@ -1,5 +1,9 @@
 # hika
 
+> **Discontinued:** hika is no longer actively developed. This repository is preserved for historical and educational purposes.
+>
+> Future package management development will continue under naru, a new implementation written in C.
+
 hika is a Linux package manager written in Rust that uses Lua for package recipes. It's mainly focused on binary packages, but I plan on supporting source packages later on. hika is still pretty early in development. It can currently download, verify and extract packages, but installation isn't implemented yet.
 
 ## Features
